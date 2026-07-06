@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>User Profile</title>
+  <!-- VULNERABILITY [A05] – No Content-Security-Policy meta tag.
+       No X-Frame-Options → clickjacking possible. -->
+</head>
+<body>
+
+  <h1>Welcome, <%- username %>!</h1>
+  <!--
+    VULNERABILITY [A03] – Stored/Reflected XSS.
+    <%- ... %> in EJS outputs the value WITHOUT HTML-escaping.
+    If 'username' was stored as "<script>alert(1)</script>" it executes here.
+    Should be <%= username %> (escaped output).
+  -->
+
+  <p>Account Balance: $<%- balance %></p>
+  <!--
+    Same XSS vector for balance — attacker could store a script tag
+    as the balance note via the transfer 'note' field.
+  -->
+
+  <h2>Recent Transactions</h2>
+  <ul>
+    <% transactions.forEach(function(t) { %>
+      <!-- VULNERABILITY [A03] – t.note is user-supplied and unescaped -->
+      <li><%- t.note %> — $<%- t.amount %></li>
+    <% }); %>
+  </ul>
+
+  <!-- VULNERABILITY [A05] – CSRF: no CSRF token in this form -->
+  <form method="POST" action="/user/transfer">
+    To User ID: <input name="toUser" type="number"><br>
+    Amount:     <input name="amount" type="number"><br>
+    Note:       <input name="note"><br>
+    <button type="submit">Transfer</button>
+  </form>
+
+</body>
+</html>
